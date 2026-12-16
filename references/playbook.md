@@ -1,5 +1,18 @@
 # Playbook
 
+## Finding what the agent read
+
+Use the strongest record you have, and say in the report which one it was.
+
+1. **Session logs.** `bun audit.ts <repo> --trace <file>` lists what each session read and searched for before it first edited that file. It reads Claude Code's logs for the folder, under `~/.claude/projects/`. A file that several sessions read before the same mistake is the teacher. Open it and find the pattern.
+2. **Replay.** With no log, check out the commit before the bad change in a scratch clone, give a fresh session the task from the commit or pull request, and note every file it opens before its first edit. Two or three runs are enough: look for the file it opens every time.
+3. **Review comments.** The same comment on three pull requests is a rule waiting to move up the pyramid.
+   `gh api "repos/{owner}/{repo}/pulls/comments" --paginate --jq '.[] | [.path, .body] | @tsv'`
+4. **Second attempts.** The script pairs each fix with the commit it followed on the same file, and says whether an agent signed that commit. Read the pair: the first diff is the mistake, the second is the correction someone had to give.
+5. **A guess.** Search for the oldest example of the pattern. Label it a guess.
+
+A log holds a person's conversation. Take paths and tool calls from it, and leave the words where they are.
+
 ## Moving a rule up
 
 | The rule in prose | Where it can live instead |
@@ -14,6 +27,18 @@
 | "Prefer small components", "match the tone" | Judgment. Keep it as prose, with one good example to copy |
 
 Check that the linter's version really has the option before you promise it.
+
+## Is the gate real?
+
+A gate counts only when something fails without it. The script reads the CI files and the scripts they call.
+
+| What the script shows | What it means |
+|---|---|
+| A lint or type config, and "lint NO" or "type check NO" under what CI runs | The check is advice. Add it to CI before you add rules to it |
+| A check script CI never runs | Either run it in CI or delete it. An agent can't tell which checks count |
+| Rules set to "off", `ignoreBuildErrors`, `continue-on-error`, `\|\| true` | A suppression with no comment to find. Ask why, then fix or write the reason down |
+| A baseline that grew | New violations are being hidden, not fixed. Ratchet it |
+| A committed `.only` | The other tests in that file have stopped running |
 
 ## Ratchet
 
@@ -49,7 +74,14 @@ A small command beats a page of steps. It should:
 
 The feature map is one line each: the feature, its route or command, the files behind it, what a person should see.
 
-**Cold test:** a fresh clone, a fresh session, only the repo's own instructions. Then break the feature on purpose and run it again. If it still passes, it looks at the wrong thing.
+**Before the first run.** A checkout that someone works in has real keys in it.
+
+1. The script lists the env files by name. Open them and see where each address points. Don't print the values.
+2. If a database, queue, mail or payment key points away from this machine, don't start the software with it. Use the example env, or report that a safe start is not possible. That is a finding.
+3. Run the start command only. No migrations, seeds or scheduled jobs.
+4. Note the port and the process you started, and stop it when you have the evidence.
+
+**Cold test:** a fresh clone, a fresh session, only the repo's own instructions. A clone with its dependencies takes disk, so say how much and ask first. Then break the feature on purpose and run it again. If it still passes, it looks at the wrong thing.
 
 ## Choosing a deeper check
 
@@ -64,10 +96,23 @@ Begin with the cheapest that could find the bug. A model proves the design and n
 
 ## Does this rule still work?
 
+**First, search.** It costs nothing. For every order that names code, the script counts that code when the rule was written and now.
+
+| What the count shows | Verdict |
+|---|---|
+| A ban, and the code it names grew after the rule was written | The rule is being ignored. Promote it to a check. The hits are the cleanup list |
+| A ban, and the code is nowhere | It holds, or it is worded differently from the code. Make it a check, then delete the sentence |
+| An order to use something the code never uses | Stale. Fix it or delete it |
+| The word is everywhere (`false`, `export`) | A search can't judge this one |
+
+Open the hits before you believe a count. `moment` the library and `moment` the variable look the same to a search.
+
+**Then, for what a search can't judge, test with and without.**
+
 1. Choose rules that cost a lot (long, always loaded) or look doubtful (old, vague, about code that is gone). Leave out safety and legal rules.
 2. Write 3 to 5 real tasks where the rule should matter, taken from the history.
 3. Say beforehand how you'll judge each result: a check that passes or fails, not taste.
-4. Run each task at least 3 times with the rule and 3 without, from the same commit, with the same model, in fresh sessions. Change nothing else.
+4. Run each task at least 3 times with the rule and 3 without, from the same commit, with the same model, in fresh sessions. Change nothing else. Use the agent's headless mode in a scratch clone: once with the file as it is, once with the rule's lines removed (in Claude Code, `claude -p "<task>"`).
 5. Compare. No difference: delete it. Better with it: keep it, and ask if a check could carry it. Mixed: rewrite it shorter and test again.
 6. Write the result in the commit that keeps or removes it.
 

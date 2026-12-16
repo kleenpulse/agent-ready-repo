@@ -18,8 +18,13 @@ It also measures before it judges. A raw count of suppressions goes up in any gr
 
 ## What it does
 
-- Measures with a read-only script: suppressions and their growth, the rules silenced most, violations hidden in baseline files, the files fixed most often, reverts, stale paths and scripts in agent instructions, repeated rules, gates, and tools that can run the software
-- Traces recurring mistakes to the file the agent copied
+- Measures with a read-only script:
+  - suppressions and their growth, the rules silenced most, and violations hidden in baseline files, then and now
+  - fixes that came soon after a change to the same file, and whether an agent signed the commit they followed
+  - written rules the code already breaks: the code each rule names, counted when the rule was written and now
+  - which gates CI really runs, which check scripts it never runs, and what is switched off in config
+  - stale paths, scripts and `@imports` in agent instructions, and when each file loads
+- Traces recurring mistakes to the file the agent read. `--trace <file>` reads Claude Code's session logs on your machine and lists what each session opened before it edited that file. It prints paths and search patterns, never the conversation
 - Tries to run your project cold, the way a new agent would, and reports where it gets stuck
 - Picks at most two places that deserve property tests or a formal model
 - Sorts every agent rule: promote to a check, keep, fix or delete, with a plan to test the doubtful ones
@@ -31,6 +36,7 @@ Three modes: audit, audit and plan (default), or audit and quick wins.
 ## What it refuses to do
 
 - Change anything during the audit
+- Start your software before it has read where the env files point, or run migrations and seeds to "try it"
 - Call something "spreading" without a rate
 - Add a rule in prose when a machine could check it
 - Leave suppressions behind a new lint rule, or loosen a test to get through
@@ -48,7 +54,10 @@ Only the numbers:
 
 ```bash
 bun references/audit.ts path/to/repo --days 180
+bun references/audit.ts path/to/repo --trace lib/api.ts
 ```
+
+The script's own tests: `bun test references/`.
 
 ## Credits
 
