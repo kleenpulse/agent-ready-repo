@@ -16,13 +16,18 @@ Measured over <days> days. Mode: <audit | audit and plan | quick wins>.
 
 **Mistakes traced**
 
-| Mistake (commit) | What the agent read | Fix at the source |
-|---|---|---|
+| Mistake (commit) | What the agent read | How traced: log, replay or guess | Fix at the source |
+|---|---|---|---|
+
+**Gates:** what CI really runs, the check scripts it never runs, and what is switched off in config or hidden in a baseline, then and now.
 
 **If someone had a free week:** 3 to 5 patterns to delete, replace or ban.
 
+**For the team:** what would you fix in the foundations if you had a free week? <one line on what in this audit their answer would change>
+
 ## 2. Hands and eyes
 
+- **Before running:** where the env files point, and what I did not run because of it.
 - **Cold start:** what happened when I tried to run it from nothing, command by command.
 - **Where an agent is blind:** ...
 - **One path to build:** feature, command, route, evidence saved, what counts as proof.
@@ -36,12 +41,12 @@ Skipped: ...
 
 ## 4. Rules and skills
 
-<files, total words, last changed>
+<files, when each loads (always, in its folder, on demand), words with imports, last changed>
 
-| Rule (file:line) | Verdict: promote, keep, fix, delete | Where it goes |
-|---|---|---|
+| Rule (file:line) | In the code: when written → now | Verdict: promote, keep, fix, delete | Where it goes |
+|---|---|---|---|
 
-**To test with and without:** 1 to 3 rules, the tasks, the measure, the result that would delete it.
+**To test with and without:** 1 to 3 rules a search can't judge, the tasks, the measure, the result that would delete it.
 
 ## 5. One small loop
 
